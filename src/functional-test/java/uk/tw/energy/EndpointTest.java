@@ -29,7 +29,7 @@ public class EndpointTest {
         MeterReadings meterReadings = new MeterReadingsBuilder().generateElectricityReadings().build();
         HttpEntity<String> entity = getStringHttpEntity(meterReadings);
 
-        ResponseEntity<String> response = restTemplate.postForEntity("/readings/store", entity, String.class);
+        ResponseEntity<String> response = restTemplate.withBasicAuth("admin", "secret").postForEntity("/readings/store", entity, String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -39,7 +39,7 @@ public class EndpointTest {
         String smartMeterId = "bob";
         populateMeterReadingsForMeter(smartMeterId);
 
-        ResponseEntity<String> response = restTemplate.getForEntity("/readings/read/" + smartMeterId, String.class);
+        ResponseEntity<String> response = restTemplate.withBasicAuth("admin", "secret").getForEntity("/readings/read/" + smartMeterId, String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -49,7 +49,7 @@ public class EndpointTest {
         String smartMeterId = "bob";
         populateMeterReadingsForMeter(smartMeterId);
 
-        ResponseEntity<String> response = restTemplate.getForEntity("/price-plans/compare-all/" + smartMeterId, String.class);
+        ResponseEntity<String> response = restTemplate.withBasicAuth("admin", "secret").getForEntity("/price-plans/compare-all/" + smartMeterId, String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -60,7 +60,7 @@ public class EndpointTest {
         populateMeterReadingsForMeter(smartMeterId);
 
         ResponseEntity<String> response =
-                restTemplate.getForEntity("/price-plans/recommend/" + smartMeterId + "?limit=2", String.class);
+                restTemplate.withBasicAuth("admin", "secret").getForEntity("/price-plans/recommend/" + smartMeterId + "?limit=2", String.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
@@ -77,6 +77,6 @@ public class EndpointTest {
                 .build();
 
         HttpEntity<String> entity = getStringHttpEntity(readings);
-        restTemplate.postForEntity("/readings/store", entity, String.class);
+        restTemplate.withBasicAuth("admin", "secret").postForEntity("/readings/store", entity, String.class);
     }
 }

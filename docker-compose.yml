@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "8081:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    environment:
+      - JAVA_OPTS=-Xmx32m -Xms32m
+    restart: on-failure

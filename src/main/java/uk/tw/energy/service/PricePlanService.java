@@ -72,6 +72,7 @@ public class PricePlanService {
 
         BigDecimal averagedCost = average.divide(timeElapsed, RoundingMode.HALF_UP);
         return averagedCost.multiply(pricePlan.unitRate());
+
     }
 
     private BigDecimal calculateAverageReading(List<ElectricityReading> electricityReadings) {
@@ -83,11 +84,11 @@ public class PricePlanService {
     }
 
     private BigDecimal calculateTimeElapsed(List<ElectricityReading> electricityReadings) {
-            ElectricityReading first = electricityReadings.stream()
+        ElectricityReading first = electricityReadings.stream()
                 .min(Comparator.comparing(ElectricityReading::time))
                 .get();
 
-            ElectricityReading last = electricityReadings.stream()
+        ElectricityReading last = electricityReadings.stream()
                 .max(Comparator.comparing(ElectricityReading::time))
                 .get();
 
