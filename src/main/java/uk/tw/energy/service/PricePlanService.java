@@ -3,6 +3,8 @@ package uk.tw.energy.service;
 import org.springframework.stereotype.Service;
 import uk.tw.energy.domain.ElectricityReading;
 import uk.tw.energy.domain.PricePlan;
+import uk.tw.energy.dto.PricePlanComparisonsDTO;
+import uk.tw.energy.dto.PricePlanRecommendationDTO;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -18,21 +20,50 @@ public class PricePlanService {
 
     private final List<PricePlan> pricePlans;
     private final MeterReadingService meterReadingService;
+    private final AccountService accountService;
 
-    public PricePlanService(List<PricePlan> pricePlans, MeterReadingService meterReadingService) {
+    public PricePlanService(List<PricePlan> pricePlans, MeterReadingService meterReadingService, AccountService accountService) {
         this.pricePlans = pricePlans;
         this.meterReadingService = meterReadingService;
+        this.accountService = accountService;
     }
 
     public Optional<Map<String, BigDecimal>> getConsumptionCostOfElectricityReadingsForEachPricePlan(String smartMeterId) {
         Optional<List<ElectricityReading>> electricityReadings = meterReadingService.getReadings(smartMeterId);
 
-        if (!electricityReadings.isPresent()) {
+        return electricityReadings.map(readings -> pricePlans.stream().collect(
+                Collectors.toMap(PricePlan::planName, t -> calculateCost(readings, t))));
+
+    }
+
+    public Optional<PricePlanComparisonsDTO> getComparisonsDTO(String smartMeterId) {
+        Optional<Map<String, BigDecimal>> consumptions = getConsumptionCostOfElectricityReadingsForEachPricePlan(smartMeterId);
+
+        if (consumptions.isEmpty()) {
             return Optional.empty();
         }
 
-        return Optional.of(pricePlans.stream().collect(
-                Collectors.toMap(PricePlan::getPlanName, t -> calculateCost(electricityReadings.get(), t))));
+        String pricePlanId = accountService.getPricePlanIdForSmartMeterId(smartMeterId);
+        return Optional.of(new PricePlanComparisonsDTO(pricePlanId, consumptions.get()));
+    }
+
+    public Optional<List<PricePlanRecommendationDTO>> getCheapestPricePlansDTO(String smartMeterId, Integer limit) {
+        Optional<Map<String, BigDecimal>> consumptions = getConsumptionCostOfElectricityReadingsForEachPricePlan(smartMeterId);
+
+        if (consumptions.isEmpty()) {
+            return Optional.empty();
+        }
+
+        List<PricePlanRecommendationDTO> recommendations = consumptions.get().entrySet().stream()
+                .map(entry -> new PricePlanRecommendationDTO(entry.getKey(), entry.getValue()))
+                .sorted(Comparator.comparing(PricePlanRecommendationDTO::cost))
+                .collect(Collectors.toList());
+
+        if (limit != null && limit < recommendations.size()) {
+            recommendations = recommendations.subList(0, limit);
+        }
+
+        return Optional.of(recommendations);
     }
 
     private BigDecimal calculateCost(List<ElectricityReading> electricityReadings, PricePlan pricePlan) {
@@ -40,15 +71,15 @@ public class PricePlanService {
         BigDecimal timeElapsed = calculateTimeElapsed(electricityReadings);
 
         BigDecimal averagedCost = average.divide(timeElapsed, RoundingMode.HALF_UP);
-        return averagedCost.multiply(pricePlan.getUnitRate());
+        return averagedCost.multiply(pricePlan.unitRate());
     }
 
     private BigDecimal calculateAverageReading(List<ElectricityReading> electricityReadings) {
         BigDecimal summedReadings = electricityReadings.stream()
                 .map(ElectricityReading::reading)
-                .reduce(BigDecimal.ZERO, (reading, accumulator) -> reading.add(accumulator));
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        return summedReadings.divide(BigDecimal.valueOf(electricityReadings.size()), RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(2)) ;
+        return summedReadings.divide(BigDecimal.valueOf(electricityReadings.size()), RoundingMode.HALF_UP);
     }
 
     private BigDecimal calculateTimeElapsed(List<ElectricityReading> electricityReadings) {

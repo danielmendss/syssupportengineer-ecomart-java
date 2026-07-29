@@ -18,10 +18,13 @@ public class MeterReadingService {
     }
 
     public Optional<List<ElectricityReading>> getReadings(String smartMeterId) {
-        return Optional.ofNullable(meterAssociatedReadings.get("smart-meter-2"));
+        return Optional.ofNullable(meterAssociatedReadings.get(smartMeterId));
     }
 
     public void storeReadings(String smartMeterId, List<ElectricityReading> electricityReadings) {
+        if (smartMeterId == null || smartMeterId.isEmpty() || electricityReadings == null || electricityReadings.isEmpty()) {
+            throw new IllegalArgumentException("Smart meter ID and electricity readings must not be empty");
+        }
         if (!meterAssociatedReadings.containsKey(smartMeterId)) {
             meterAssociatedReadings.put(smartMeterId, new ArrayList<>());
         }
