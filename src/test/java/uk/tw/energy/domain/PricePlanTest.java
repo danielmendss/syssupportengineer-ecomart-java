@@ -19,9 +19,9 @@ public class PricePlanTest {
 
     @Test
     public void shouldReturnTheEnergySupplierGivenInTheConstructor() {
-        PricePlan pricePlan = new PricePlan(null, ENERGY_SUPPLIER_NAME, null, null);
+        PricePlan pricePlan = new PricePlan(ENERGY_SUPPLIER_NAME, null, null, null);
 
-        assertThat(pricePlan.getEnergySupplier()).isEqualTo(ENERGY_SUPPLIER_NAME);
+        assertThat(pricePlan.energySupplier()).isEqualTo(ENERGY_SUPPLIER_NAME);
     }
 
     @Test

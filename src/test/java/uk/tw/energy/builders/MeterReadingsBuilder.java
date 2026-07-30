@@ -20,7 +20,7 @@ public class MeterReadingsBuilder {
     }
 
     public MeterReadingsBuilder generateElectricityReadings() {
-        return generateElectricityReadings(5);
+        return generateElectricityReadings(4);
     }
 
     public MeterReadingsBuilder generateElectricityReadings(int number) {
